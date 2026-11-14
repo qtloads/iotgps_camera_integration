@@ -35,7 +35,6 @@ pipeline {
                                         -Dsonar.python.version=3.11 \\
                                         -Dsonar.exclusions="**/__pycache__/**,**/venv/**,**/.venv/**,**/.env*,**/Dockerfile,**/docker-compose.yml,**/Jenkinsfile,**/.git/**" \\
                                         -Dsonar.sourceEncoding=UTF-8
-                                    rm -rf .scannerwork || true
                                 """
                             }
                         }
@@ -48,6 +47,7 @@ pipeline {
                         }
                     }
                 }
+                sh 'rm -rf .scannerwork || true'
             }
         }
         stage('Fetch Env from S3') {
