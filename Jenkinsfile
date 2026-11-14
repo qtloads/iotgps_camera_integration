@@ -20,6 +20,36 @@ pipeline {
                 checkout scm
             }
         }
+        stage('SonarQube Static Analysis') {
+            steps {
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    timeout(time: 4, unit: 'MINUTES') {
+                        withSonarQubeEnv('Qtloads-SonarQube') {
+                            script {
+                                def scannerHome = tool 'SonarScanner'
+                                sh """
+                                    '${scannerHome}/bin/sonar-scanner' \\
+                                        -Dsonar.projectKey=qtloads-iotgps-camera \\
+                                        -Dsonar.projectName="AVLS - IoTGPS Camera Integration" \\
+                                        -Dsonar.sources=. \\
+                                        -Dsonar.python.version=3.11 \\
+                                        -Dsonar.exclusions="**/__pycache__/**,**/venv/**,**/.venv/**,**/.env*,**/Dockerfile,**/docker-compose.yml,**/Jenkinsfile,**/.git/**" \\
+                                        -Dsonar.sourceEncoding=UTF-8
+                                    rm -rf .scannerwork || true
+                                """
+                            }
+                        }
+                        script {
+                            def qg = waitForQualityGate(abortPipeline: false)
+                            if (qg.status != 'OK') {
+                                echo "NOTICE: SonarQube Quality Gate Status: ${qg.status}. Build will proceed normally."
+                                error "SonarQube Quality Gate Status: ${qg.status}"
+                            }
+                        }
+                    }
+                }
+            }
+        }
         stage('Fetch Env from S3') {
             steps {
                 withCredentials([usernamePassword(
