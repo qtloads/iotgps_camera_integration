@@ -149,7 +149,7 @@ pipeline {
     post {
         success {
             emailext(
-                to: 'sudhish.hajela@qtloads.com, sunnykumar@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
+                to: 'sudhish.hajela@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
                 mimeType: 'text/html',
                 subject: "[Build-Release-Status] ${env.JOB_NAME} SUCCESS #${env.BUILD_NUMBER}",
                 body: """
@@ -168,7 +168,7 @@ pipeline {
         }
         failure {
             emailext(
-                to: 'sudhish.hajela@qtloads.com, sunnykumar@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
+                to: 'sudhish.hajela@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
                 mimeType: 'text/html',
                 subject: "[Build-Release-Status] ${env.JOB_NAME} FAILURE #${env.BUILD_NUMBER}",
                 body: """
