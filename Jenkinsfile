@@ -1,12 +1,12 @@
 pipeline {
-    agent any
+    agent { label 'aws-prod' }
     environment {
         SERVICE_NAME    = 'iotgps-camera-integration'
         ECR_REPO        = 'iotgps-camera-integration'
         AWS_REGION      = 'ap-south-1'
         AWS_ACCOUNT_ID  = '359703527435'
         DOCKER_CONFIG   = "${WORKSPACE}/.docker"
-        TCP_SERVER_HOST = '43.204.189.185'
+        TCP_SERVER_HOST = '10.0.12.218'
         TCP_SERVER_USER = 'ubuntu'
         DEPLOY_PATH     = '/srv/iotgps-camera-integration'
     }
@@ -21,6 +21,7 @@ pipeline {
             }
         }
         stage('SonarQube Static Analysis') {
+            options { lock(label: 'sonarqube-scan', quantity: 1) }
             steps {
                 catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
                     timeout(time: 4, unit: 'MINUTES') {
@@ -109,6 +110,7 @@ pipeline {
             }
         }
         stage('Deploy to TCP Server') {
+            options { lock(resource: 'deploy-tcp-server') }
             steps {
                 sshagent(['tcp-server-ssh-key']) {
                     sh """
