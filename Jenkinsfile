@@ -23,7 +23,7 @@ pipeline {
         stage('SonarQube Static Analysis') {
             options { lock(label: 'sonarqube-scan', quantity: 1) }
             steps {
-                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     timeout(time: 4, unit: 'MINUTES') {
                         withSonarQubeEnv('Qtloads-SonarQube') {
                             script {
@@ -40,9 +40,9 @@ pipeline {
                             }
                         }
                         script {
-                            def qg = waitForQualityGate(abortPipeline: false)
+                            def qg = waitForQualityGate(abortPipeline: true)
                             if (qg.status != 'OK') {
-                                echo "NOTICE: SonarQube Quality Gate Status: ${qg.status}. Build will proceed normally."
+                                echo "NOTICE: SonarQube Quality Gate Status: ${qg.status}. Deployment blocked by SonarQube Quality Gate."
                                 error "SonarQube Quality Gate Status: ${qg.status}"
                             }
                         }
