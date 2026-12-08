@@ -23,7 +23,6 @@ pipeline {
         stage('SonarQube Static Analysis') {
             options { lock(label: 'sonarqube-scan', quantity: 1) }
             steps {
-                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
                     timeout(time: 4, unit: 'MINUTES') {
                         withSonarQubeEnv('Qtloads-SonarQube') {
                             script {
@@ -47,8 +46,7 @@ pipeline {
                             }
                         }
                     }
-                }
-                sh 'rm -rf .scannerwork || true'
+                                sh 'rm -rf .scannerwork || true'
             }
         }
         stage('Fetch Env from S3') {
