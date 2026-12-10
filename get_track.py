@@ -5,6 +5,7 @@ from datetime import datetime
 import db
 import logging
 from pymongo.errors import BulkWriteError
+from run_avls_cron_ai import *
 
 ALL_DATA = True
 RECORD_WAIT = 1
@@ -41284,16 +41285,17 @@ def get_today_data():
       time.sleep(1)
 
 def call_cronjob():
-  while ALL_DATA:
-    today = datetime.now()
-    date_range = (
-        f"{today.strftime('%d/%m/%Y')} 00:00 - "
-        f"{today.strftime('%d/%m/%Y')} 23:59"
-    )
-    logging.info(f"Current date : {today.strftime('%d/%m/%Y')}")
-    logging.info(f"Date range  : {date_range}")
-    get_request_list()
-    time.sleep(BATCH_WAIT)
+  run()
+  # while ALL_DATA:
+  #   today = datetime.now()
+  #   date_range = (
+  #       f"{today.strftime('%d/%m/%Y')} 00:00 - "
+  #       f"{today.strftime('%d/%m/%Y')} 23:59"
+  #   )
+  #   logging.info(f"Current date : {today.strftime('%d/%m/%Y')}")
+  #   logging.info(f"Date range  : {date_range}")
+  #   get_request_list()
+  #   time.sleep(BATCH_WAIT)
 
 
 # call_cronjob()
