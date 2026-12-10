@@ -8,6 +8,8 @@ from log_store import respond
 from get_track import call_cronjob
 
 app = Flask(__name__)
+csrf = CSRFProtect()
+csrf.init_app(app)
 
 @app.route("/api/live-stream", methods=["POST"])
 def live_stream():
@@ -162,5 +164,6 @@ def getEvents():
 
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    # app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(debug=True, host="127.0.0.1", port=5000)
     
