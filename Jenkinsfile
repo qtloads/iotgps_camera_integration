@@ -1,12 +1,12 @@
 pipeline {
-    agent any
+    agent { label 'aws-prod' }
     environment {
         SERVICE_NAME    = 'iotgps-camera-integration'
         ECR_REPO        = 'iotgps-camera-integration'
         AWS_REGION      = 'ap-south-1'
         AWS_ACCOUNT_ID  = '359703527435'
         DOCKER_CONFIG   = "${WORKSPACE}/.docker"
-        TCP_SERVER_HOST = '43.204.189.185'
+        TCP_SERVER_HOST = '10.0.12.218'
         TCP_SERVER_USER = 'ubuntu'
         DEPLOY_PATH     = '/srv/iotgps-camera-integration'
     }
@@ -18,6 +18,35 @@ pipeline {
         stage('Checkout') {
             steps {
                 checkout scm
+            }
+        }
+        stage('SonarQube Static Analysis') {
+            options { lock(label: 'sonarqube-scan', quantity: 1) }
+            steps {
+                    timeout(time: 4, unit: 'MINUTES') {
+                        withSonarQubeEnv('Qtloads-SonarQube') {
+                            script {
+                                def scannerHome = tool 'SonarScanner'
+                                sh """
+                                    '${scannerHome}/bin/sonar-scanner' \\
+                                        -Dsonar.projectKey=qtloads-iotgps-camera \\
+                                        -Dsonar.projectName="AVLS - IoTGPS Camera Integration" \\
+                                        -Dsonar.sources=. \\
+                                        -Dsonar.python.version=3.11 \\
+                                        -Dsonar.exclusions="**/__pycache__/**,**/venv/**,**/.venv/**,**/.env*,**/Dockerfile,**/docker-compose.yml,**/Jenkinsfile,**/.git/**" \\
+                                        -Dsonar.sourceEncoding=UTF-8
+                                """
+                            }
+                        }
+                        script {
+                            def qg = waitForQualityGate(abortPipeline: true)
+                            if (qg.status != 'OK') {
+                                echo "NOTICE: SonarQube Quality Gate Status: ${qg.status}. Deployment blocked by SonarQube Quality Gate."
+                                error "SonarQube Quality Gate Status: ${qg.status}"
+                            }
+                        }
+                    }
+                                sh 'rm -rf .scannerwork || true'
             }
         }
         stage('Fetch Env from S3') {
@@ -79,6 +108,7 @@ pipeline {
             }
         }
         stage('Deploy to TCP Server') {
+            options { lock(resource: 'deploy-tcp-server') }
             steps {
                 sshagent(['tcp-server-ssh-key']) {
                     sh """
@@ -119,7 +149,7 @@ pipeline {
     post {
         success {
             emailext(
-                to: 'sudhish.hajela@qtloads.com, sunnykumar@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
+                to: 'sudhish.hajela@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
                 mimeType: 'text/html',
                 subject: "[Build-Release-Status] ${env.JOB_NAME} SUCCESS #${env.BUILD_NUMBER}",
                 body: """
@@ -138,7 +168,7 @@ pipeline {
         }
         failure {
             emailext(
-                to: 'sudhish.hajela@qtloads.com, sunnykumar@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
+                to: 'sudhish.hajela@qtloads.com, devops@qtloads.com, brajesh.imcl@gmail.com, sachin.samadhiya@qtloads.com',
                 mimeType: 'text/html',
                 subject: "[Build-Release-Status] ${env.JOB_NAME} FAILURE #${env.BUILD_NUMBER}",
                 body: """
